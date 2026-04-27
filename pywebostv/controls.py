@@ -21,44 +21,20 @@ def arguments(val, postprocess=lambda x: x, default=ARGS_NONE):
         raise ValueError("Only numeric indices, or string keys allowed.")
 
     def func(*args, **kwargs):
-        try:
-            if isinstance(val, int):
-                if default is ARGS_NONE:
-                    return postprocess(args[val])
-                valid_index = 0 <= val < len(args)
-                return postprocess(args[val]) if valid_index else default
-            elif isinstance(val, str):
-                if default is ARGS_NONE:
-                    return postprocess(kwargs[val])
-                return postprocess(kwargs[val]) if val in kwargs else default
-        except (KeyError, IndexError):
-            raise TypeError("Bad arguments.")
+        pass
     return func
 
 
 def process_payload(obj, *args, **kwargs):
-    if isinstance(obj, list):
-        return [process_payload(item, *args, **kwargs) for item in obj]
-    elif isinstance(obj, dict):
-        return {k: process_payload(v, *args, **kwargs) for k, v in obj.items()}
-    elif isinstance(obj, Callable):
-        return obj(*args, **kwargs)
-    else:
-        return obj
+    pass
 
 
 def standard_validation(payload, key="returnValue"):
-    if not payload.pop(key, None):
-        return False, payload.pop("errorText", "Unknown error.")
-    return True, None
+    pass
 
 
 def subscription_validation(payload):
-    for key in {"subscribed", "returnValue"}:
-        status, error_text = standard_validation(payload, key)
-        if status:
-            break
-    return status, error_text
+    pass
 
 
 class WebOSControlBase(object):
@@ -69,15 +45,7 @@ class WebOSControlBase(object):
         self.subscriptions = {}
 
     def request(self, uri, params, callback=None, block=False, timeout=60):
-        if block:
-            queue = self.client.send_message('request', uri, params,
-                                             get_queue=True)
-            try:
-                return queue.get(timeout=timeout, block=True)
-            except Empty:
-                raise Exception("Failed.")
-        else:
-            self.client.send_message('request', uri, params, callback=callback)
+        pass
 
     def __getattr__(self, name):
         subscribe_prefix = "subscribe_"
@@ -106,76 +74,18 @@ class WebOSControlBase(object):
             raise AttributeError(name)
 
     def exec_command(self, cmd, cmd_info):
-        def request_func(*args, **kwargs):
-            callback = kwargs.pop('callback', None)
-            response_valid = cmd_info.get("validation", lambda p: (True, None))
-            return_fn = cmd_info.get('return', lambda x: x)
-            block = kwargs.pop('block', True)
-            timeout = kwargs.pop('timeout', 60)
-            params = process_payload(cmd_info.get("payload"), *args, **kwargs)
-
-            # callback in the args has higher priority.
-            if callback:
-                def callback_wrapper(res):
-                    payload = res.get("payload")
-                    if res.get("type", None) == "error":
-                        callback(False, res.get("type", "Unknown Communication Error"))
-                    status, message = response_valid(payload)
-                    if not status:
-                        return callback(False, message)
-                    return callback(True, return_fn(payload))
-
-                self.request(cmd_info["uri"], params, timeout=timeout,
-                             callback=callback_wrapper)
-            elif block:
-                res = self.request(cmd_info["uri"], params, block=block,
-                                   timeout=timeout)
-                if res.get("type", None) == "error":
-                    raise IOError(res.get("error", "Unknown Communication Error"))
-                payload = res.get("payload")
-                status, message = response_valid(payload)
-                if not status:
-                    raise IOError(message)
-
-                return return_fn(payload)
-            else:
-                self.request(cmd_info["uri"], params)
-        return request_func
+        pass
 
     def subscribe(self, name, cmd_info):
-        def request_func(callback):
-            response_valid = cmd_info.get("subscription_validation", lambda p: (True, None))
-            return_fn = cmd_info.get('return', lambda x: x)
-
-            def callback_wrapper(payload):
-                status, message = response_valid(payload)
-                if not status:
-                    return callback(False, message)
-                return callback(True, return_fn(payload))
-
-            if name in self.subscriptions:
-                raise ValueError("Already subscribed.")
-
-            uid = str(uuid4())
-            self.subscriptions[name] = uid
-            self.client.subscribe(cmd_info["uri"], uid, callback_wrapper)
-        return request_func
+        pass
 
     def unsubscribe(self, name, cmd_info):
-        def request_func():
-            uid = self.subscriptions.get(name)
-            if not uid:
-                raise ValueError("Not subscribed.")
-            self.client.unsubscribe(uid)
-            del self.subscriptions[name]
-        return request_func
+        pass
 
 
 class MediaControl(WebOSControlBase):
     def list_audio_output_sources(self):
-        sources = ['tv_speaker', 'external_speaker', 'soundbar', 'bt_soundbar', 'tv_external_speaker']
-
-        return [AudioOutputSource(x) for x in sources]
+        pass
 
     COMMANDS = {
         "volume_up": {"uri": "ssap://audio/volumeUp"},
@@ -470,24 +380,13 @@ class InputControl(WebOSControlBase):
         raise AttributeError(name)
 
     def connect_input(self):
-        uri = "ssap://com.webos.service.networkinput/getPointerInputSocket"
-        res = self.request(uri, None, block=True)
-        sock_path = res.get("payload").get("socketPath")
-        if not sock_path:
-            raise IOError("Unable to connect to mouse.")
-        self.mouse_ws = self.ws_class(sock_path)
-        self.mouse_ws.connect()
+        pass
 
     def disconnect_input(self):
-        self.mouse_ws.close()
+        pass
 
     def exec_mouse_command(self, cmd_name, cmd_info):
-        def request_func(*args, **kwargs):
-            params = process_payload(cmd_info["command"], *args, **kwargs)
-            payload = "\n".join(":".join(str(y) for y in x) for x in params)
-            payload += "\n\n"
-            self.mouse_ws.send(payload)
-        return request_func
+        pass
 
 
 class SourceControl(WebOSControlBase):

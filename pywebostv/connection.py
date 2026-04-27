@@ -128,8 +128,7 @@ REGISTRATION_PAYLOAD = {
 class WebOSWebSocketClient(WebSocketClient):
     @property
     def handshake_headers(self):
-        headers = super(WebOSWebSocketClient, self).handshake_headers
-        return [(k, v) for k, v in headers if k.lower() != 'origin']
+        pass
 
 
 class WebOSClient(WebOSWebSocketClient):
@@ -151,95 +150,23 @@ class WebOSClient(WebOSWebSocketClient):
 
     @staticmethod
     def discover(secure=False):
-        res = discover("urn:schemas-upnp-org:device:MediaRenderer:1",
-                       keyword="LG", hosts=True, retries=3)
-        return [WebOSClient(x, secure) for x in res]
+        pass
 
     def register(self, store, timeout=60):
-        if "client_key" in store:
-            REGISTRATION_PAYLOAD["client-key"] = store["client_key"]
-
-        queue = self.send_message('register', None, REGISTRATION_PAYLOAD,
-                                  get_queue=True)
-        while True:
-            try:
-                item = queue.get(block=True, timeout=timeout)
-            except Empty:
-                raise Exception("Timeout.")
-
-            if item.get("payload", {}).get("pairingType") == "PROMPT":
-                yield WebOSClient.PROMPTED
-            elif item["type"] == "registered":
-                store["client_key"] = item["payload"]["client-key"]
-                yield WebOSClient.REGISTERED
-                break
-            else:
-                # TODO: Better exception.
-                raise Exception("Failed to register.")
+        pass
 
     def send_message(self, request_type, uri, payload, unique_id=None,
                      get_queue=False, callback=None, cur_time=time.time):
-        if unique_id is None:
-            unique_id = str(uuid4())
-
-        if get_queue:
-            wait_queue = Queue()
-            callback = wait_queue.put
-
-        if callback is not None:
-            with self.waiter_lock:
-                self.waiters[unique_id] = (callback, cur_time())
-
-        obj = {"type": request_type, "id": unique_id}
-        if uri is not None:
-            obj["uri"] = uri
-        if payload is not None:
-            obj["payload"] = payload
-
-        with self.send_lock:
-            self.send(json.dumps(obj))
-
-        if get_queue:
-            return wait_queue
+        pass
 
     def subscribe(self, uri, unique_id, callback, payload=None):
-        def func(obj):
-            callback(obj.get("payload"))
-
-        with self.subscriber_lock:
-            self.subscribers[unique_id] = uri
-        self.send_message('subscribe', uri, payload, unique_id=unique_id,
-                          callback=func, cur_time=lambda: None)
-        return unique_id
+        pass
 
     def unsubscribe(self, unique_id):
-        with self.subscriber_lock:
-            uri = self.subscribers.pop(unique_id, None)
-
-        if not uri:
-            raise ValueError("Subscription not found: {}".format(unique_id))
-
-        with self.waiter_lock:
-            self.waiters.pop(unique_id)
-
-        self.send_message('unsubscribe', uri, payload=None)
+        pass
 
     def received_message(self, msg):
-        obj = json.loads(str(msg))
-
-        with self.waiter_lock:
-            self.clear_old_waiters()
-            if "id" in obj and obj["id"] in self.waiters:
-                callback, created_time = self.waiters[obj["id"]]
-                callback(obj)
+        pass
 
     def clear_old_waiters(self, delta=60):
-        to_clear = []
-        cur_time = time.time()
-        for key, value in self.waiters.items():
-            callback, created_time = value
-            if created_time and created_time + delta < cur_time:
-                to_clear.append(key)
-
-        for key in to_clear:
-            self.waiters.pop(key)
+        pass
